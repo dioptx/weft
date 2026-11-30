@@ -181,6 +181,25 @@ class TestPreToolUseHook:
         combined = (result.stdout + result.stderr).lower()
         assert "commit" in combined or "scope" in combined
 
+    @pytest.mark.parametrize("subdir", ["", "src"])
+    def test_finds_workflow_from_tool_cwd(self, tmp_path, guarded_template, subdir):
+        """weft#12: workflow started in another worktree (A) while the session's
+        project dir is B. The hook must find A's state from the input's cwd, or
+        from the git toplevel of that cwd."""
+        worktree, session = tmp_path / "demo-app-feature", tmp_path / "demo-app"
+        (worktree / subdir).mkdir(parents=True, exist_ok=True)
+        session.mkdir()
+        subprocess.run(["git", "init", "-q", str(worktree)], check=True)
+        state_machine.start_workflow(guarded_template, "s1", str(worktree))
+        result = run_hook(
+            "weft-pretooluse.sh",
+            {"tool_name": "Bash", "tool_input": {"command": "git push --dry-run origin HEAD"},
+             "cwd": str(worktree / subdir)},
+            str(session),
+        )
+        assert result.returncode == 2
+        assert "No commits until scope confirmed" in result.stderr
+
 
 class TestPreCompactHook:
     def test_outputs_context_when_active(self, started_workflow):
