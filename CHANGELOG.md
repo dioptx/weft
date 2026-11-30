@@ -5,6 +5,7 @@ All notable changes to weft are documented here. Format follows [Keep a Changelo
 ## [Unreleased]
 
 ### Fixed
+- Workflow ids without a PR now end in a 6-hex random suffix (`name-YYYYMMDD-HHMMSS-xxxxxx`), so runs started in the same second get distinct ids (issue 15).
 - Guards now match commands carried in `mcp__*` tool inputs, not just tool names (issue 2).
 - Deep MCP hook JSON and guard reporting failures no longer turn denials into exit-1 crashes; nonempty non-string tool names fail closed.
 - MCP guards leave transcript/postscript prose, file `content` beside a path, deep data-only documents, and unparseable embedded JSON alone. Explicit command context and `mcp_fields` still apply.

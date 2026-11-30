@@ -2,6 +2,7 @@
 
 import json
 import os
+import secrets
 import subprocess
 from pathlib import Path
 
@@ -79,14 +80,11 @@ def start_workflow(template: dict, session_id: str = "unknown",
     if pr_num:
         workflow_id = f"{name}-pr{pr_num}"
     else:
-        # Time-of-day in the slug so two same-day runs of one template in one
-        # project get distinct ids — otherwise both log under name-YYYYMMDD and
-        # /wf-analyze conflates them into one workflow. PR-scoped ids stay stable
-        # by design (one workflow per PR across days).
-        # ponytail: second-resolution; add a nonce only if sub-second concurrent
-        # starts in the same project ever actually collide.
+        # name-YYYYMMDD-HHMMSS-xxxxxx: the random suffix keeps runs started in
+        # the same second (e.g. one per worktree) apart in logs and reports.
+        # PR-scoped ids stay stable by design (one workflow per PR across days).
         date_slug = now_dt.strftime("%Y%m%d-%H%M%S")
-        workflow_id = f"{name}-{date_slug}"
+        workflow_id = f"{name}-{date_slug}-{secrets.token_hex(3)}"
 
     steps = []
     for i, step_def in enumerate(template["steps"]):
