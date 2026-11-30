@@ -5,6 +5,7 @@ All notable changes to weft are documented here. Format follows [Keep a Changelo
 ## [Unreleased]
 
 ### Fixed
+- `save-template` warns when an unfinished workflow uses that template: it keeps its old copy until you abort and start it again (issue 13).
 - Workflow ids without a PR now end in a 6-hex random suffix (`name-YYYYMMDD-HHMMSS-xxxxxx`), so runs started in the same second get distinct ids (issue 15).
 - The README and bundled push guards no longer block `git stash push`; the README notes that `command_pattern` matches shell text only (issue 14).
 - Guards now match commands carried in `mcp__*` tool inputs, not just tool names (issue 2).

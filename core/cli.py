@@ -442,6 +442,12 @@ def cmd_save_template(_args: list[str]) -> None:
 
     path = templates.save_template(tmpl, _project_dir())
     print(f"Template saved: {path}")
+    state = state_machine.load_state(_project_dir())
+    if (state and state.get("template") == tmpl["name"]
+            and state.get("status") not in ("complete", "aborted")):
+        print(f"Warning: workflow {state['workflow_id']} keeps its old copy of "
+              f"'{tmpl['name']}'; to use the new one, run `weft abort` then "
+              f"`weft start {tmpl['name']}`.", file=sys.stderr)
 
 
 def cmd_resume(args: list[str]) -> None:
