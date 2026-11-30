@@ -131,6 +131,32 @@ class TestCmdAbort:
         assert r.returncode == 1
 
 
+class TestCmdSaveTemplate:
+    """Issue 13: a running workflow keeps its own copy of the template."""
+
+    def _tmpl(self, name="demo-flow"):
+        return json.dumps({"name": name, "steps": [{"name": "a"}, {"name": "b"}]})
+
+    def test_warns_when_running_workflow_uses_template(self, project_dir):
+        pdir = str(project_dir)
+        run_cli(["save-template"], pdir, self._tmpl())
+        run_cli(["start", "demo-flow"], pdir)
+        r = run_cli(["save-template"], pdir, self._tmpl())
+        assert r.returncode == 0
+        warning = [l for l in r.stderr.splitlines() if "demo-flow" in l]
+        assert len(warning) == 1, r.stderr
+        assert "old copy" in warning[0] and "abort" in warning[0] and "start demo-flow" in warning[0]
+
+    def test_no_warning_for_other_or_finished_workflows(self, project_dir):
+        pdir = str(project_dir)
+        run_cli(["save-template"], pdir, self._tmpl())
+        assert run_cli(["save-template"], pdir, self._tmpl()).stderr == ""
+        run_cli(["start", "demo-flow"], pdir)
+        assert run_cli(["save-template"], pdir, self._tmpl("other-flow")).stderr == ""
+        run_cli(["abort"], pdir)
+        assert run_cli(["save-template"], pdir, self._tmpl()).stderr == ""
+
+
 class TestCmdRebuild:
     def test_rebuilds_from_events(self, started_workflow):
         pdir, state = started_workflow
