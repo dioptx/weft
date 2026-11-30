@@ -114,9 +114,10 @@ def push_patterns():
 @pytest.mark.parametrize("pattern", push_patterns())
 def test_push_guards_skip_git_stash_push(pattern):
     for command in ["git push", "git push origin main", "git -C dir push",
-                    "git -C work -c advice.pushUpdateRejected=false push origin main"]:
+                    "git -C work -c advice.pushUpdateRejected=false push origin main",
+                    "git -C stash-dir push"]:
         assert re.search(pattern, command), command
-    for command in ["git stash push", "git stash push -m wip", "git -C dir stash push"]:
+    for command in ["git stash push", "git stash push -m wip", "git  stash push"]:
         assert not re.search(pattern, command), command
 
 

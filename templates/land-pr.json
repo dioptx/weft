@@ -9,7 +9,7 @@
       "on_fail": "block",
       "guards": [
         {
-          "command_pattern": "\\bgit\\b(?:(?!\\bstash\\b)[^|;&\\n])*\\bpush\\b",
+          "command_pattern": "\\bgit\\b(?!\\s+stash\\b)[^|;&\\n]*\\bpush\\b",
           "message": "git push may run only during prepare, after the PR gate passes"
         }
       ],
