@@ -94,6 +94,33 @@ def test_bundled_write_commands_have_a_guard(project_dir, tool, command):
     assert result and result["blocked"]
 
 
+def push_patterns():
+    """Every bundled and README guard that owns git push (issue 14)."""
+    found = []
+    for path in sorted((ROOT / "templates").glob("*.json")):
+        for step in json.loads(path.read_text())["steps"]:
+            for guard in step.get("guards", []):
+                pattern = guard if isinstance(guard, str) else guard["command_pattern"]
+                if re.search(pattern, "git push"):
+                    found.append(pytest.param(pattern, id=f"{path.stem}-{step['name']}"))
+    readme = (ROOT / "README.md").read_text()
+    for i, raw in enumerate(re.findall(r'"command_pattern": ("(?:[^"\\]|\\.)*")', readme)):
+        pattern = json.loads(raw)
+        if re.search(pattern, "git push"):
+            found.append(pytest.param(pattern, id=f"readme-{i}"))
+    return found
+
+
+@pytest.mark.parametrize("pattern", push_patterns())
+def test_push_guards_skip_git_stash_push(pattern):
+    for command in ["git push", "git push origin main", "git -C dir push",
+                    "git -C work -c advice.pushUpdateRejected=false push origin main",
+                    "git -C stash-dir push"]:
+        assert re.search(pattern, command), command
+    for command in ["git stash push", "git stash push -m wip", "git  stash push"]:
+        assert not re.search(pattern, command), command
+
+
 @pytest.mark.parametrize("tool", ["mcp__tracker__create_item", "Agent"])
 def test_other_tools_match_their_name_and_log_the_block(project_dir, tool):
     pdir = str(project_dir)

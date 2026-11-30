@@ -76,7 +76,7 @@ cat > flow.json << 'EOF'
     {"name": "verify", "loop_back_to": "review", "max_iterations": 3,
      "exit_condition": "no high-severity findings"},
     {"name": "push",
-     "guards": [{"command_pattern": "\\bgit\\b[^|;&\\n]*\\bpush\\b",
+     "guards": [{"command_pattern": "\\bgit\\b(?!\\s+stash\\b)[^|;&\\n]*\\bpush\\b",
                  "message": "git push may run only during push, after verification"}]}
   ]
 }
@@ -104,10 +104,13 @@ because another owner's guard always matches.
 Guards are regular expressions in `command_pattern` (or plain strings). For
 Bash they match the command, for Edit and Write the file path, and for MCP tools
 the tool name first, then commands found in their inputs; other tools match by name only.
-Write patterns that cover flags between command words: `\bgit\b[^|;&\n]*\bpush\b`
-matches both `git push` and `git -C work push`. JSON requires doubled backslashes,
+Write patterns that cover flags between command words:
+`\bgit\b(?!\s+stash\b)[^|;&\n]*\bpush\b` matches `git push` and
+`git -C work push` but not `git stash push` (a `stash` later in the line, as in `git -C dir stash push`, is still blocked: a guard errs on the safe side). JSON requires doubled backslashes,
 as in the example above. These are regex checks over tool calls, not a shell
-parser. Existing per-run approvals can allow exact Bash commands or individual MCP input candidates, not the tool name.
+parser. `command_pattern` matches shell text only, not what a command does: a
+`gh pr merge` guard does not catch `git merge` or
+`gh api repos/<owner>/<repo>/pulls/<n>/merge`; add a pattern for each spelling you want blocked. Existing per-run approvals can allow exact Bash commands or individual MCP input candidates, not the tool name.
 
 MCP command keys are `command`, `cmd`, `cmdline`, `commandline`, `argv`, `script`, `code`, `shell`, `bash`, `sh`, `zsh`, `powershell`, `pwsh`, `program`, `executable`, `bin`, `stdin`, `stdin_text`, and keys ending in `command`, `cmd` or `script`. Command-list keys are `commands`, `cmds`, `scripts`, and keys ending in those words. Keys are lowercased with underscores, hyphens, dots and spaces removed: `bashCommand` counts, `commandId` does not. Every string nested under these keys is checked; script bodies are checked as one string regardless of language.
 
@@ -120,7 +123,7 @@ To avoid treating prose and file data as commands, keys ending in `transcript(s)
 On a dict guard, set `"mcp_input": false` to check only MCP tool names (Bash checks are unchanged), or use `"mcp_fields"` to add command keys for that guard only. Input checking is on by default; only boolean `false` disables it. Extra fields use the same key normalisation; non-list values and non-string entries are ignored, and `mcp_fields` is ignored when input checking is off. For example:
 
 ```json
-{"command_pattern": "\\bgit\\b[^|;&\\n]*\\bpush\\b", "message": "git push may run only during ship", "mcp_fields": ["input", "query"]}
+{"command_pattern": "\\bgit\\b(?!\\s+stash\\b)[^|;&\\n]*\\bpush\\b", "message": "git push may run only during ship", "mcp_fields": ["input", "query"]}
 ```
 
 When a guard applies, checks fail closed on the shared 1 s extraction/matching budget (Bash included), MCP command candidates nested deeper than 32 levels, or MCP extraction/matching errors; invalid regexes still warn and skip. Deep MCP hook JSON uses an iterative decoder rather than crashing at Python's recursion limit. Reporting failures cannot cancel a denial. The budget starts at the guard loop, not at shell startup or hook-envelope parsing, and is unavailable on platforms or threads without usable signal timers. MCP events include `subject: "tool_name"` for name matches (the name remains the `command`), `"input"` for input matches, or the failure reason. Out of scope: shell obfuscation, anchored patterns missing later lines in multi-line bodies, regex limitations in language-specific syntax (such as quoted argv separators), MCP file-path guards, commands inside Agent prompts, and unknown command fields unless added with `mcp_fields`. Claude Code's hook timeout/exit-1 handling, visibility of exit-2 reasons with merged stderr, and context-mode's real schema or hook rewriting order are not verified here.
