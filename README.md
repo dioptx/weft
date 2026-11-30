@@ -167,7 +167,7 @@ JSON
 - **Event-sourced state machine** — append-only JSON log; rebuild state with `/wf-rebuild`
 - **Template system** — six bundled workflows (listed below); add your own under `templates/` (project), `~/.weft/templates/` (user-global), or `WEFT_USER_TEMPLATES_DIR`
 - **Smart skills** — 12 slash commands (`wf-start`, `wf-step`, `wf-status`, `wf-resume`, `wf-run-step`, `wf-abort`, `wf-preview`, `wf-rebuild`, `wf-analyze`, `wf-template`, `wf-compose`, `ev-query`)
-- **Guard engine** — commands, file paths, MCP tool names and commands inside MCP inputs restricted to their owner step via the `PreToolUse` hook
+- **Guard engine** — commands, file paths, MCP tool names and commands inside MCP inputs restricted to their owner step via the `PreToolUse` hook, which finds the workflow in `CLAUDE_PROJECT_DIR`, else in the tool call's `cwd` or its git toplevel (so a workflow started in another worktree is guarded)
 - **Plan checker** — `weft check-plan plan.json` validates claim coverage, milestone dates, dependencies and completion criteria with no tracker access
 - **Stop gate** — refuses session exit while steps are incomplete (configurable via `on_fail: block|retry|skip`)
 - **Compaction-safe** — `PreCompact` hook writes a `context.md` projection so the next session resumes mid-workflow

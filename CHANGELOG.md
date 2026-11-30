@@ -13,6 +13,7 @@ All notable changes to weft are documented here. Format follows [Keep a Changelo
 - MCP strings are repeatedly JSON-decoded up to 8 times per branch; a ninth decode fails closed. File `content`, `text`, `body` and `data` beside a path remain data outside command context. Literal argument matches and unsupported object arguments can conservatively block benign calls.
 - MCP guards treat `stdin` and `stdin_text` as command keys, so text piped to a shell (for example mcp-server-commands' `run_process`) is checked. Objects inside command-context lists are skipped when joining argv instead of failing the whole check.
 - Bash and other non-MCP `wf.guard_blocked` events again record the full refused command and carry no `subject` key, as before MCP input checking. `transcripts`/`postscripts` lists stay prose, and an object or list `body`/`data` beside a `path` (such as an HTTP request body) is checked instead of skipped as file data.
+- The `PreToolUse` guard hook finds a workflow started in another folder, such as a git worktree: when `CLAUDE_PROJECT_DIR` has no `.claude/weft/state.json`, it looks in the hook input's `cwd`, then in that cwd's git toplevel (issue 12).
 
 ### Added
 - Per-guard `mcp_input` opt-out and `mcp_fields` extra command keys, shown in template previews, plus a shared 1 s guard-check time budget and fail-closed MCP depth limit of 32.
