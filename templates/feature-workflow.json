@@ -71,7 +71,7 @@
       "on_fail": "block",
       "guards": [
         {
-          "command_pattern": "\\bgit\\b[^|;&\\n]*\\b(commit|push)\\b",
+          "command_pattern": "\\bgit\\b(?!\\s+stash\\b)[^|;&\\n]*\\b(commit|push)\\b",
           "message": "git commit and git push may run only during sanitize-push, after scope, review and tests are complete"
         }
       ],
