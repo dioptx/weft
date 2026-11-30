@@ -76,5 +76,20 @@ class TestWorkflowIdScoping:
         # runs no longer collide under a bare name-YYYYMMDD key.
         tmpl = {"name": "demo", "steps": [{"name": "s1"}]}
         state = state_machine.start_workflow(tmpl, "sess", str(project_dir))
-        assert re.fullmatch(r"demo-\d{8}-\d{6}", state["workflow_id"]), \
+        assert re.fullmatch(r"demo-\d{8}-\d{6}-[0-9a-f]{6}", state["workflow_id"]), \
             state["workflow_id"]
+
+    def test_same_second_starts_get_distinct_ids(self, tmp_path, monkeypatch):
+        # Issue 15: two worktrees starting one template in the same second.
+        from datetime import datetime, timezone
+        monkeypatch.delenv("CLAUDE_CODE_PR_NUMBER", raising=False)
+        fixed = datetime(2026, 1, 2, 3, 4, 5, tzinfo=timezone.utc)
+        monkeypatch.setattr(state_machine, "now_dt_and_iso",
+                            lambda: (fixed, "2026-01-02T03:04:05.000Z"))
+        tmpl = {"name": "demo", "steps": [{"name": "s1"}]}
+        ids = []
+        for tree in ("demo-app", "demo-app-feature"):
+            (tmp_path / tree).mkdir()
+            ids.append(state_machine.start_workflow(tmpl, "sess", str(tmp_path / tree))["workflow_id"])
+        assert ids[0] != ids[1], ids
+        assert all(i.startswith("demo-20260102-030405-") for i in ids), ids
