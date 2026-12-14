@@ -35,6 +35,8 @@ Weft ships as a Claude Code plugin. Install via the marketplace:
 /plugin install weft@dioptx-weft
 ```
 
+Claude Code keeps two copies of an installed plugin: a marketplace checkout and a versioned cache copy. Skills and hooks run the cache copy (`${CLAUDE_PLUGIN_ROOT}`), so run the CLI from there too, and update through `/plugin` so both copies stay on the same version. Both read and write the same `.claude/weft/` state.
+
 Or, for development / hacking on weft itself:
 
 ```bash
@@ -86,6 +88,14 @@ weft start site-audit
 ```
 
 For interactive composition based on what's in your current conversation, use `/wf-compose`.
+
+### Choosing a loop target
+
+`loop-continue` resets every step from `loop_back_to` through the looping step to `pending` and runs them again in order. Point it at the earliest step whose output has to change, such as a fix or check step, and keep one-off steps like `rebase` or setup before the loop. If a step inside the loop has nothing to do on a pass, run `/wf-step skip` on it. `fix-loop` in `templates/codex-review.json` loops to itself.
+
+### Workflow ids
+
+`weft start` names a run `<template>-pr<N>` when it finds a PR: `CLAUDE_CODE_PR_NUMBER` (set by `claude --from-pr`) first, then `gh pr view` for the current branch. The suffix comes from the PR, not from the branch or folder name, and every run on that PR shares the id. With no PR the id is `<template>-YYYYMMDD-HHMMSS-xxxxxx`.
 
 ## How guards work
 
