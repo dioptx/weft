@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Amp runs this once per project snapshot and may rerun it on a restored snapshot.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[ -x .venv/bin/python ] || uv venv --allow-existing -q --python 3.11 .venv
+uv sync --frozen --python 3.11 --extra dev
