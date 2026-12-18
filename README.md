@@ -55,6 +55,10 @@ The plugin auto-registers four hooks (`SessionStart`, `PreToolUse`, `PreCompact`
 
 Run `/wf-start` with no args for the guided template picker.
 
+`/wf-start` names the run `<template>-pr<N>` when `CLAUDE_CODE_PR_NUMBER` is digits, and otherwise when `gh pr view` in that project returns a number. With neither, the name is `<template>-YYYYMMDD-HHMMSS-<6 hex>`. The pull-request name stays the same across days. The clock name is a new run each start.
+
+Skills call `python3 "${CLAUDE_PLUGIN_ROOT}/core/cli.py"`. Claude Code sets that to the plugin copy it loaded, the marketplace checkout or the cache checkout. One session uses one copy. A path typed by hand can be the other install. The `wf` alias below is the cache viewer. It reads state and does not write it.
+
 ![weft walkthrough — start, step, complete, audit](docs/demos/walkthrough.gif)
 
 See [docs/demo.md](docs/demo.md) for an annotated end-to-end walkthrough, and [docs/demos/](docs/demos/) for the asciicasts and recording scripts behind every GIF in this README.
@@ -84,6 +88,8 @@ EOF
 weft save-template < flow.json
 weft start site-audit
 ```
+
+`loop_back_to` names the step that runs again. The loop resets that step and every step up to the current one, then starts the named step. In the example, `verify` goes back to `review`, so `fix` runs again too. Point the loop at the check you want to repeat, not at an earlier step you would only pass through.
 
 For interactive composition based on what's in your current conversation, use `/wf-compose`.
 
