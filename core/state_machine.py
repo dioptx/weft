@@ -481,6 +481,50 @@ def step_loop_done(state: dict, reason: str = "",
     return step_complete(state, reason or "loop_exit", session_id, project_dir)
 
 
+def step_return(state: dict, target_name: str, reason: str = "",
+                session_id: str = "unknown",
+                project_dir: str | None = None) -> dict:
+    """Send the workflow back to an earlier step. A late fix has a path without
+    a template loop (weft#18). Three returns is the cap; the state is unchanged
+    after that.
+    """
+    name = (target_name or "").strip()
+    if not name or any(c.isspace() for c in name):
+        raise ValueError("return needs the earlier step's name as one word")
+    target_idx = _find_step_by_name(state, name)
+    if target_idx is None:
+        raise ValueError(f"Return target step not found: {name}")
+    current_idx = state["current_step"]
+    if target_idx >= current_idx:
+        raise ValueError(f"Return target must be an earlier step, got: {name}")
+    if state.get("return_count", 0) >= 3:
+        raise ValueError("Return exceeded 3")
+    state["return_count"] = state.get("return_count", 0) + 1
+    now = now_iso()
+    for i in range(target_idx, current_idx + 1):
+        step = state["steps"][i]
+        step["status"] = "pending"
+        step["started_at"] = None
+        step["completed_at"] = None
+        step.pop("done_by", None)
+    state["steps"][target_idx]["status"] = "running"
+    state["steps"][target_idx]["started_at"] = now
+    state["current_step"] = target_idx
+    state["status"] = "running"
+    event_store.append(
+        "wf.step_changed",
+        {"step_id": target_idx, "step_name": name,
+         "from_status": "pending", "to_status": "running",
+         "reason": reason or f"return from step {current_idx}",
+         "return_to": name, "return_count": state["return_count"]},
+        session_id=session_id,
+        workflow_id=state["workflow_id"],
+        project_dir=project_dir,
+    )
+    save_state(state, project_dir)
+    return state
+
+
 def abort_workflow(state: dict, reason: str = "",
                    session_id: str = "unknown",
                    project_dir: str | None = None) -> dict:

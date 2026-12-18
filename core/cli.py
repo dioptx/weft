@@ -135,7 +135,7 @@ def cmd_start(args: list[str]) -> None:
 def cmd_step(args: list[str]) -> None:
     """Transition the current step."""
     if not args:
-        print("Usage: step <complete|fail|skip|retry> [reason]", file=sys.stderr)
+        print("Usage: step <complete|fail|skip|retry|return> [reason]", file=sys.stderr)
         sys.exit(1)
 
     action = args[0]
@@ -162,12 +162,18 @@ def cmd_step(args: list[str]) -> None:
     }
 
     fn = actions.get(action)
-    if not fn:
-        print(f"Unknown action: {action}. Use: complete|fail|skip|retry|loop-continue|loop-done", file=sys.stderr)
+    if action != "return" and not fn:
+        print(f"Unknown action: {action}. Use: complete|fail|skip|retry|return|loop-continue|loop-done", file=sys.stderr)
         sys.exit(1)
 
     try:
-        state = fn(state, reason, sid, pdir)
+        if action == "return":
+            if len(args) < 2 or not args[1].strip():
+                print("Usage: step return <step-name> [reason]", file=sys.stderr)
+                sys.exit(1)
+            state = state_machine.step_return(state, args[1], " ".join(args[2:]), sid, pdir)
+        else:
+            state = fn(state, reason, sid, pdir)
     except ValueError as e:
         print(str(e), file=sys.stderr)
         sys.exit(1)

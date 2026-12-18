@@ -50,6 +50,7 @@ The plugin auto-registers four hooks (`SessionStart`, `PreToolUse`, `PreCompact`
 /wf-start generic        # plan → implement → verify
 /wf-status               # show current state
 /wf-step complete        # advance to the next step
+/wf-step return plan     # a late fix goes back to an earlier step
 /wf-analyze              # per-template timing + recurring friction across runs
 ```
 

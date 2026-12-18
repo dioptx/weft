@@ -65,6 +65,28 @@ class TestCmdStep:
         assert r.returncode == 0
         assert "[x] plan" in r.stdout
 
+    def test_return_reopens_an_earlier_step(self, started_workflow):
+        pdir, _ = started_workflow
+        assert run_cli(["step", "complete", "plan done"], str(pdir)).returncode == 0
+        r = run_cli(["step", "return", "plan", "one more fix"], str(pdir))
+        assert r.returncode == 0
+        assert "[~] plan (running)" in r.stdout
+        state = json.loads((pdir / ".claude" / "weft" / "state.json").read_text())
+        assert state["current_step"] == 0
+        assert state["status"] == "running"
+        assert state["steps"][0]["status"] == "running"
+        assert state["steps"][1]["status"] == "pending"
+        assert state["return_count"] == 1
+
+    def test_return_refuses_a_later_step_and_a_missing_name(self, started_workflow):
+        pdir, _ = started_workflow
+        later = run_cli(["step", "return", "verify"], str(pdir))
+        assert later.returncode == 1
+        assert "earlier" in later.stderr
+        missing = run_cli(["step", "return"], str(pdir))
+        assert missing.returncode == 1
+        assert "step-name" in missing.stderr
+
     def test_skip(self, started_workflow):
         pdir, _ = started_workflow
         r = run_cli(["step", "skip", "not needed"], str(pdir))
