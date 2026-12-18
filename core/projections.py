@@ -47,6 +47,8 @@ def generate_context_md(state: dict, project_dir: str | None = None) -> str:
             suffix = f" (on_fail: {s['on_fail']})"
         if s["status"] == "failed":
             suffix = f" (on_fail: {s['on_fail']}, retries: {s.get('retry_count', 0)})"
+        if s.get("done_by"):
+            suffix += f" (done by {s['done_by']})"
         opt = " [optional]" if s.get("optional") else ""
         skill = f" → invoke: {s['skill']}" if s.get("skill") else ""
         execu = " → run: /wf-run-step" if s.get("executor") else ""

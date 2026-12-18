@@ -71,6 +71,24 @@ class TestCmdStep:
         assert r.returncode == 0
         assert "[-] plan" in r.stdout or "skipped" in r.stdout.lower()
 
+    def test_done_by_records_the_other_run(self, started_workflow):
+        pdir, _ = started_workflow
+        r = run_cli(["step", "done-by", "run-b", "pushed the shared head"], str(pdir))
+        assert r.returncode == 0
+        assert "[x] plan (complete) (done by run-b)" in r.stdout
+        state = json.loads((pdir / ".claude" / "weft" / "state.json").read_text())
+        assert state["steps"][0]["status"] == "complete"
+        assert state["steps"][0]["done_by"] == "run-b"
+        assert state["steps"][0]["status"] != "skipped"
+        events = (pdir / ".claude" / "weft" / "events.jsonl").read_text()
+        assert '"done_by":"run-b"' in events
+
+    def test_done_by_needs_a_run_id(self, started_workflow):
+        pdir, _ = started_workflow
+        r = run_cli(["step", "done-by"], str(pdir))
+        assert r.returncode == 1
+        assert "run-id" in r.stderr
+
     def test_fail(self, started_workflow):
         pdir, _ = started_workflow
         r = run_cli(["step", "fail", "broken"], str(pdir))

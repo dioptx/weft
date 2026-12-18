@@ -135,6 +135,8 @@ def _build_workflow_panel(state: dict | None) -> Panel:
         lines.append(f" {step['name']}", style=name_style)
 
         status_tag = step["status"]
+        if step.get("done_by"):
+            status_tag += f" | done by {step['done_by']}"
         if step.get("guards") and step["status"] == "running":
             status_tag += " | guarded"
         lines.append(f"  ({status_tag})", style="dim")

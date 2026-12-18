@@ -1,7 +1,7 @@
 ---
 name: wf-step
 description: "Transition the current weft workflow step. Use only when user types /wf-step."
-argument-hint: "<complete|fail|skip|retry> [reason]"
+argument-hint: "<complete|fail|skip|retry|done-by> [reason]"
 allowed-tools: [Bash, Read, Write]
 ---
 
@@ -26,6 +26,7 @@ Map natural language to actions:
 |-----------|--------|
 | done, finished, complete, next | `complete` |
 | skip, not needed, pass | `skip` |
+| done by another run, naming its id | `done-by` |
 | failed, broken, error | `fail` |
 | retry, again, redo | `retry` |
 | again, loop, iterate, continue loop, not done yet, issues remain | `loop-continue` |

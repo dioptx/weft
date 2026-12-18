@@ -342,6 +342,48 @@ def step_skip(state: dict, reason: str = "",
     return state
 
 
+def step_done_by(state: dict, run_id: str, reason: str = "",
+                 session_id: str = "unknown",
+                 project_dir: str | None = None) -> dict:
+    """Mark the current step complete because another run did it.
+
+    The step is not skipped: the work happened. The other run's id stays on the
+    step and on the event, so this run's log names who did it (weft#19).
+    """
+    other = (run_id or "").strip()
+    if not other or any(c.isspace() for c in other):
+        raise ValueError("done-by needs the other run's id as one word")
+    step = _current_step(state)
+    from_status = step["status"]
+    step["status"] = "complete"
+    step["completed_at"] = now_iso()
+    step["done_by"] = other
+
+    event_store.append(
+        "wf.step_changed",
+        {"step_id": step["id"], "step_name": step["name"],
+         "from_status": from_status, "to_status": "complete",
+         "reason": reason, "done_by": other},
+        session_id=session_id,
+        workflow_id=state["workflow_id"],
+        project_dir=project_dir,
+    )
+
+    _advance_to_next(state, session_id, project_dir)
+
+    if state["status"] == "complete":
+        event_store.append(
+            "wf.completed",
+            {"workflow_id": state["workflow_id"], "name": state["name"]},
+            session_id=session_id,
+            workflow_id=state["workflow_id"],
+            project_dir=project_dir,
+        )
+
+    save_state(state, project_dir)
+    return state
+
+
 def step_retry(state: dict, reason: str = "",
                session_id: str = "unknown",
                project_dir: str | None = None) -> dict:
@@ -577,6 +619,8 @@ def rebuild_from_events(project_dir: str | None = None,
                 step["name"] = data.get("step_name", step["name"])
                 if data.get("to_status") in ("complete", "skipped"):
                     step["completed_at"] = ev["ts"]
+                if data.get("done_by"):
+                    step["done_by"] = data["done_by"]
                 if data.get("to_status") == "running":
                     step["started_at"] = ev["ts"]
 
