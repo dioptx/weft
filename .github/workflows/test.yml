@@ -8,7 +8,7 @@ on:
 
 jobs:
   pytest:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, studio]
     strategy:
       fail-fast: false
       matrix:
@@ -16,10 +16,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python-version }}
+      # setup-python writes to /Users/runner, which the Studio lacks; a uv venv per job instead.
+      - run: |
+          uv venv -q --seed -p "${{ matrix.python-version }}" "$RUNNER_TEMP/venv"
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
 
       - name: Install
         run: |
